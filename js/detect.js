@@ -1,5 +1,5 @@
-import { normalize, groupBy } from './parse.js';
-import { CATALOG } from './catalog.js';
+import { normalize, groupBy } from './parse.js?v=8';
+import { CATALOG } from './catalog.js?v=8';
 
 const DAY = 86400000;
 export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);

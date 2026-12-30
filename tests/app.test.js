@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { parseAmount, parseDate, parseCsv, parseOfx, parseStatement, mergeStatements } from '../js/parse.js';
 import { detectSubscriptions } from '../js/detect.js';
@@ -145,4 +146,15 @@ test('crédits : intitulé, échéances restantes, fin', () => {
 test('ancienne sauvegarde sans partie ni échéance', () => {
   const [s] = readBackup('{"subscriptions":[{"name":"A","amount":1,"frequency":"monthly"}]}');
   assert.deepEqual([s.space, s.endDate], ['perso', null]);
+});
+
+test('même version partout, sinon le cache mélange les fichiers', () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const version = read('js/app.js').match(/VERSION = (\d+)/)[1];
+  const files = ['index.html', ...readdirSync(new URL('../js/', import.meta.url)).map((f) => `js/${f}`)];
+  for (const f of files) {
+    const text = read(f);
+    assert.doesNotMatch(text, /from '\.\/\w+\.js'/, f);
+    for (const [, v] of text.matchAll(/\?v=(\d+)/g)) assert.equal(v, version, f);
+  }
 });

@@ -1,6 +1,6 @@
-import { yearlyCost, FREQUENCIES } from './detect.js';
-import { normalize } from './parse.js';
-import { CATEGORIES, SPACES } from './catalog.js';
+import { yearlyCost, FREQUENCIES } from './detect.js?v=8';
+import { normalize } from './parse.js?v=8';
+import { CATEGORIES, SPACES } from './catalog.js?v=8';
 
 const MONTHS = { monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 };
 const isDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));

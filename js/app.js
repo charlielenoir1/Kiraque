@@ -1,12 +1,12 @@
-import { parseAmount } from './parse.js';
-import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js';
-import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js';
-import { CATEGORIES, SPACES } from './catalog.js';
-import { simulatedSubscriptions } from './example.js';
+import { parseAmount } from './parse.js?v=8';
+import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=8';
+import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=8';
+import { CATEGORIES, SPACES } from './catalog.js?v=8';
+import { simulatedSubscriptions } from './example.js?v=8';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
-// À augmenter à chaque mise en ligne, ici et dans les liens « ?v= » de index.html.
-const VERSION = 7;
+// À augmenter à chaque mise en ligne, avec tous les « ?v= » de index.html et des imports (vérifié par les tests).
+const VERSION = 8;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';

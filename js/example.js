@@ -1,6 +1,6 @@
-import { parseCsv } from './parse.js';
-import { detectSubscriptions } from './detect.js';
-import { planImport, applyPlan } from './model.js';
+import { parseCsv } from './parse.js?v=8';
+import { detectSubscriptions } from './detect.js?v=8';
+import { planImport, applyPlan } from './model.js?v=8';
 
 const FAMILY = new Set(['EDF', 'Netflix', 'Amazon Prime', 'Les Paniers Du Coin']);
 
