@@ -5,6 +5,8 @@ import { CATEGORIES } from './catalog.js';
 import { simulatedSubscriptions } from './example.js';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
+// À augmenter à chaque mise en ligne, ici et dans les liens « ?v= » de index.html.
+const VERSION = 4;
 const STORE = 'abonnements.simulation.v1';
 const $ = (id) => document.getElementById(id);
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -86,7 +88,7 @@ function row(s, max) {
 // Glisser vers la gauche : au-delà du seuil, relâcher supprime la ligne.
 function swipeToDelete(li, button, onDelete) {
   let start = null, dx = 0, dragging = false;
-  const threshold = () => Math.min(li.offsetWidth * 0.4, 150);
+  const threshold = () => Math.min(li.offsetWidth * 0.3, 90);
   const reset = () => {
     start = null;
     dragging = false;
@@ -275,4 +277,5 @@ $('backup-file').addEventListener('change', async (e) => {
 });
 
 render();
+$('version').textContent = `Version ${VERSION}`;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

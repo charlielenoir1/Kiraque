@@ -73,6 +73,7 @@ button:hover { border-color: var(--accent); }
 #categories .track { grid-column: 1 / -1; height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
 #categories .track span { display: block; height: 100%; background: var(--accent); }
 
+#version { width: 100%; padding: 8px; }
 footer { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 4px 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 
 dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); padding: 20px; }
