@@ -1,4 +1,4 @@
-# Mes abonnements
+# Abomètre
 
 Application web qui simule le coût de vos abonnements par mois et par an.
 

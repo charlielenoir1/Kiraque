@@ -1,6 +1,6 @@
 {
-  "name": "Mes abonnements",
-  "short_name": "Abonnements",
+  "name": "Abomètre",
+  "short_name": "Abomètre",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
@@ -8,7 +8,7 @@
   "background_color": "#eef2f1",
   "theme_color": "#0d5f55",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "icons/icon-192.png?v=14", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png?v=14", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

@@ -1,8 +1,8 @@
 // GitHub Pages autorise 10 minutes de cache : on revalide toujours, pour ne pas mélanger deux versions.
 // Réseau d'abord (toujours la dernière version), cache en secours hors ligne.
 const PREFIX = 'abonnements-';
-const CACHE = PREFIX + 'v3';
-const FILES = ['./', 'style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'app.js'];
+const CACHE = PREFIX + 'v4';
+const FILES = ['./', 'style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'app.js'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

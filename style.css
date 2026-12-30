@@ -18,7 +18,8 @@
 body { margin: 0 auto; max-width: 760px; padding: max(20px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
 h1, h2, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-h1 { font-size: 1.2rem; }
+h1 { font-size: 1.35rem; display: flex; align-items: center; gap: 12px; letter-spacing: -.01em; }
+h1 img { border-radius: 10px; }
 h2 { font-size: 1.05rem; }
 section { margin-top: 32px; }
 .muted { color: var(--muted); font-size: .9rem; }

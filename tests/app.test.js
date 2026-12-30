@@ -153,7 +153,7 @@ test('ancienne sauvegarde sans partie ni échéance', () => {
 
 test('même version partout, sinon le cache mélange les fichiers', () => {
   const version = ui.match(/VERSION = (\d+)/)[1];
-  assert.deepEqual([...read('index.html').matchAll(/\?v=(\d+)/g)].map((m) => m[1]), [version, version]);
+  assert.deepEqual([...read('index.html').matchAll(/\?v=(\d+)/g)].map((m) => m[1]), Array(5).fill(version));
 });
 
 test('une couleur distincte par thème, en clair et en sombre', () => {
