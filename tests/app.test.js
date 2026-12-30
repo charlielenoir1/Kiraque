@@ -1,11 +1,13 @@
 import test from 'node:test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { parseAmount, parseDate, parseCsv, parseOfx, parseStatement, mergeStatements } from '../js/parse.js';
-import { detectSubscriptions } from '../js/detect.js';
-import { nextCharge, remaining, isCredit, isActive, totals, planImport, applyPlan, readBackup } from '../js/model.js';
-import { CATEGORIES, THEME_ORDER } from '../js/catalog.js';
-import { exampleStatement, simulatedSubscriptions } from '../js/example.js';
+
+// app.js est un fichier unique : on teste sa partie calcul, sans l'interface qui a besoin d'un navigateur.
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const [logic, ui] = read('app.js').split('/* ========== Interface ========== */');
+assert.ok(ui);
+const names = ['parseAmount', 'parseDate', 'parseCsv', 'parseOfx', 'parseStatement', 'mergeStatements', 'detectSubscriptions', 'nextCharge', 'remaining', 'isCredit', 'isActive', 'totals', 'planImport', 'applyPlan', 'readBackup', 'CATEGORIES', 'THEME_ORDER', 'exampleStatement', 'simulatedSubscriptions'];
+const { parseAmount, parseDate, parseCsv, parseOfx, parseStatement, mergeStatements, detectSubscriptions, nextCharge, remaining, isCredit, isActive, totals, planImport, applyPlan, readBackup, CATEGORIES, THEME_ORDER, exampleStatement, simulatedSubscriptions } = new Function(`'use strict';${logic};return { ${names} };`)();
 
 const op = (date, label, amount) => ({ date, label, text: label, amount });
 const monthly = (label, amounts, day = '05') => amounts.map((a, i) => op(`2026-${String(i + 1).padStart(2, '0')}-${day}`, label, -a));
@@ -150,19 +152,13 @@ test('ancienne sauvegarde sans partie ni échéance', () => {
 });
 
 test('même version partout, sinon le cache mélange les fichiers', () => {
-  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  const version = read('js/app.js').match(/VERSION = (\d+)/)[1];
-  const files = ['index.html', ...readdirSync(new URL('../js/', import.meta.url)).map((f) => `js/${f}`)];
-  for (const f of files) {
-    const text = read(f);
-    assert.doesNotMatch(text, /from '\.\/\w+\.js'/, f);
-    for (const [, v] of text.matchAll(/\?v=(\d+)/g)) assert.equal(v, version, f);
-  }
+  const version = ui.match(/VERSION = (\d+)/)[1];
+  assert.deepEqual([...read('index.html').matchAll(/\?v=(\d+)/g)].map((m) => m[1]), [version, version]);
 });
 
 test('une couleur distincte par thème, en clair et en sombre', () => {
   assert.deepEqual([...THEME_ORDER].sort(), [...CATEGORIES].sort());
-  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const css = read('style.css');
   const colors = [...css.matchAll(/--s\d+: (#\w{6})/g)].map((m) => m[1]);
   const n = CATEGORIES.length;
   assert.equal(colors.length, n * 2);

@@ -11,7 +11,7 @@ Application web qui simule le coût de vos abonnements par mois et par an.
 - Prochaines échéances, hausses de prix, classement par thème et demi-cercle des coûts
 - Export et import d'une sauvegarde pour changer d'appareil ; sinon les données restent dans le navigateur
 
-La lecture de relevés CSV/OFX (`parse.js`, `detect.js`) est écrite et testée, mais pas proposée dans l'interface.
+La lecture de relevés CSV/OFX est écrite et testée, mais pas proposée dans l'interface.
 
 ## Lancer
 
@@ -24,9 +24,7 @@ Il n'y a ni dépendance ni étape de compilation. Pour y accéder depuis un tél
 
 ## Organisation
 
-- `js/parse.js` : lecture des relevés
-- `js/detect.js` : détection des paiements récurrents
-- `js/catalog.js` : services reconnus et catégories, à compléter au besoin
-- `js/model.js` : échéances, totaux, réimport, sauvegarde
-- `js/example.js` : abonnements fictifs de départ
-- `js/app.js` : interface
+- `index.html`, `style.css` : page et apparence
+- `app.js` : toute l'application, dans un seul fichier découpé en sections
+- `sw.js`, `manifest.webmanifest`, `icons/` : installation et mode hors ligne
+- `tests/` : tests automatiques, inutiles au fonctionnement
