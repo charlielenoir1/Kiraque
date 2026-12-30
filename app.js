@@ -523,7 +523,7 @@ function exampleStatement(end) {
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, avec les « ?v= » de index.html (vérifié par les tests).
-const VERSION = 28;
+const VERSION = 29;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';
