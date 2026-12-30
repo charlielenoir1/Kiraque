@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=6">
-<script type="module" src="js/app.js?v=6"></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script type="module" src="js/app.js?v=7"></script>
 </head>
 <body>
 <header class="top">
@@ -31,6 +31,7 @@
     </div>
   </section>
   <div id="content" hidden>
+    <div id="views" role="group" aria-label="Partie affichée"></div>
     <section class="total" aria-label="Coût total">
       <p class="big" id="monthly"></p>
       <p id="yearly"></p>
@@ -58,7 +59,7 @@
       <ul id="categories"></ul>
     </section>
     <section id="cancelled-section">
-      <h2>Résiliés</h2>
+      <h2>Résiliés et terminés</h2>
       <ul id="cancelled" class="subs"></ul>
     </section>
   </div>
@@ -80,11 +81,15 @@
   <form method="dialog" id="editor-form">
     <h2 id="editor-title"></h2>
     <label>Nom <input name="name" required maxlength="60" autocomplete="off"></label>
+    <label id="end-field" hidden>Date d’échéance (fin du crédit) <input name="endDate" type="date"></label>
     <div class="pair">
       <label>Montant (€) <input name="amount" required inputmode="decimal" autocomplete="off"></label>
       <label>Fréquence <select name="frequency"></select></label>
     </div>
-    <label>Thème <select name="category"></select></label>
+    <div class="pair">
+      <label>Partie <select name="space"></select></label>
+      <label>Thème <select name="category"></select></label>
+    </div>
     <label>Dernier prélèvement <input name="lastDate" type="date"></label>
     <div class="actions" id="editor-extra">
       <button type="button" id="toggle-cancel"></button>

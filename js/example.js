@@ -2,11 +2,21 @@ import { parseCsv } from './parse.js';
 import { detectSubscriptions } from './detect.js';
 import { planImport, applyPlan } from './model.js';
 
+const FAMILY = new Set(['EDF', 'Netflix', 'Amazon Prime', 'Les Paniers Du Coin']);
+
 // Abonnements fictifs, obtenus en passant le relevé fictif dans la vraie détection.
 export function simulatedSubscriptions(today) {
   const plan = planImport([], detectSubscriptions(parseCsv(exampleStatement(today)))).map((p) => ({ ...p, selected: true }));
   let n = 0;
-  return applyPlan([], plan, () => `sim${n++}`).map((s, i) => (plan[i].candidate.ended ? { ...s, cancelledOn: s.lastDate } : s));
+  const subs = applyPlan([], plan, () => `sim${n++}`).map((s, i) => ({
+    ...s,
+    space: FAMILY.has(s.name) ? 'famille' : 'perso',
+    cancelledOn: plan[i].candidate.ended ? s.lastDate : null,
+  }));
+  const [year, month] = today.split('-').map(Number);
+  const endDate = new Date(Date.UTC(year + 2, month + 1, 10)).toISOString().slice(0, 10);
+  return [...subs, { id: 'sim-credit', key: 'Crédit auto', name: 'Crédit auto', category: 'Crédits', frequency: 'monthly', amount: 189,
+    previousAmount: null, variable: false, lastDate: null, cancelledOn: null, space: 'famille', endDate }];
 }
 
 // Relevé fictif sur 13 mois se terminant à la date donnée.

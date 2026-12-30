@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseAmount, parseDate, parseCsv, parseOfx, parseStatement, mergeStatements } from '../js/parse.js';
 import { detectSubscriptions } from '../js/detect.js';
-import { nextCharge, totals, planImport, applyPlan, readBackup } from '../js/model.js';
+import { nextCharge, remaining, isCredit, isActive, totals, planImport, applyPlan, readBackup } from '../js/model.js';
 import { exampleStatement, simulatedSubscriptions } from '../js/example.js';
 
 const op = (date, label, amount) => ({ date, label, text: label, amount });
@@ -106,7 +106,7 @@ test('réimport : pas de doublon, mise à jour du prix, relevé ancien ignoré',
   assert.deepEqual([second.length, second[0].amount, second[0].previousAmount], [1, 14.99, 13.49]);
   assert.equal(run(second, old)[0][0].action, 'none');
   const closed = [{ ...second[0], cancelledOn: '2026-03-15' }];
-  assert.equal(totals(closed).yearly, 0);
+  assert.equal(totals(closed, '2026-05-01').yearly, 0);
   assert.equal(run(closed, monthly('NETFLIX', [14.99, 14.99, 14.99, 14.99]))[0][0].action, 'reopen');
 });
 
@@ -124,7 +124,25 @@ test('exemple', () => {
 
 test('simulation de départ', () => {
   const subs = simulatedSubscriptions('2026-12-30');
-  assert.equal(subs.length, 9);
+  assert.equal(subs.length, 10);
+  assert.deepEqual(new Set(subs.map((s) => s.space)), new Set(['perso', 'famille']));
   assert.deepEqual(subs.filter((s) => s.cancelledOn).map((s) => s.name), ['Deezer']);
   assert.deepEqual(readBackup(JSON.stringify({ subscriptions: subs })), subs);
+});
+
+test('crédits : intitulé, échéances restantes, fin', () => {
+  assert.deepEqual(['Crédit auto', 'credit maison', 'CRÉDITS', 'Mon crédit', 'Créditeur'].map(isCredit), [true, true, true, false, false]);
+  const c = { frequency: 'monthly', amount: 100.1, lastDate: null, cancelledOn: null, endDate: '2027-03-31' };
+  assert.equal(nextCharge(c, '2026-12-30'), '2026-12-31');
+  assert.deepEqual(remaining(c, '2026-12-30'), { count: 4, amount: 400.4 });
+  assert.deepEqual(remaining({ ...c, lastDate: '2026-12-05' }, '2026-12-30'), { count: 3, amount: 300.3 });
+  assert.equal(remaining(c, '2027-03-31').count, 1);
+  assert.equal(isActive(c, '2027-04-01'), false);
+  assert.equal(totals([c], '2027-04-01').yearly, 0);
+  assert.equal(nextCharge({ ...c, lastDate: '2027-03-31' }, '2027-03-31'), null);
+});
+
+test('ancienne sauvegarde sans partie ni échéance', () => {
+  const [s] = readBackup('{"subscriptions":[{"name":"A","amount":1,"frequency":"monthly"}]}');
+  assert.deepEqual([s.space, s.endDate], ['perso', null]);
 });

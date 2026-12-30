@@ -1,14 +1,16 @@
 import { parseAmount } from './parse.js';
 import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js';
-import { nextCharge, totals, readBackup } from './model.js';
-import { CATEGORIES } from './catalog.js';
+import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js';
+import { CATEGORIES, SPACES } from './catalog.js';
 import { simulatedSubscriptions } from './example.js';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, ici et dans les liens « ?v= » de index.html.
-const VERSION = 6;
+const VERSION = 7;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
+const VIEW_STORE = 'abonnements.partie';
+const VIEWS = { ...SPACES, tout: 'Cumul' };
 const $ = (id) => document.getElementById(id);
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 const money = (n) => euro.format(n);
@@ -28,6 +30,7 @@ function el(tag, props = {}, ...children) {
 
 let subs = load();
 let editing = null;
+let view = 'tout';
 
 function load() {
   try {
@@ -66,16 +69,22 @@ function sayWithUndo(text, undo) {
 
 function row(s, max, showCategory = true) {
   const f = FREQUENCIES[s.frequency];
-  const next = s.cancelledOn ? null : nextCharge(s, today());
-  const detail = s.cancelledOn ? `Résilié, ${longDate(s.cancelledOn)}` : [showCategory && s.category, next && `${showCategory ? 'prochain' : 'Prochain'} le ${showDate(next)}`].filter(Boolean).join(' · ');
+  const now = today();
+  const active = isActive(s, now);
+  const next = active ? nextCharge(s, now) : null;
+  const left = active && s.endDate ? remaining(s, now) : null;
+  const tag = view === 'tout' && SPACES[s.space];
+  const detail = s.cancelledOn ? [tag, `Résilié, ${longDate(s.cancelledOn)}`].filter(Boolean).join(' · ')
+    : !active ? [tag, `Terminé, ${longDate(s.endDate)}`].filter(Boolean).join(' · ') : [tag, showCategory && s.category, next && `${tag || showCategory ? 'prochain' : 'Prochain'} le ${showDate(next)}`].filter(Boolean).join(' · ');
   const share = el('span', { className: 'share' });
-  share.style.width = s.cancelledOn ? '0' : `${(monthlyCost(s) / max) * 100}%`;
-  const rise = !s.cancelledOn && s.previousAmount && s.previousAmount < s.amount;
+  share.style.width = !active ? '0' : `${(monthlyCost(s) / max) * 100}%`;
+  const rise = active && s.previousAmount && s.previousAmount < s.amount;
   const button = el('button', { type: 'button' },
     el('span', { className: 'name', textContent: s.name }),
     el('span', { className: 'price', textContent: `${s.variable ? '≈ ' : ''}${money(s.amount)} / ${f.unit}` }),
     el('span', { className: 'muted', textContent: detail }),
     el('span', { className: 'muted', textContent: s.frequency === 'monthly' ? '' : `${money(monthlyCost(s))} / mois` }),
+    left?.count ? el('span', { className: 'muted left', textContent: `Jusqu’au ${longDate(s.endDate)} · reste ${plural(left.count, 'échéance')}, ${money(left.amount)}` }) : null,
     rise ? el('span', { className: 'warn', textContent: `En hausse : ${money(s.previousAmount)} auparavant` }) : null,
     share);
   button.addEventListener('click', () => openEditor(s));
@@ -153,14 +162,20 @@ function removeWithUndo(s) {
 
 function render() {
   const now = today();
-  const active = subs.filter((s) => !s.cancelledOn);
-  const cancelled = subs.filter((s) => s.cancelledOn);
+  const inView = (s, v) => v === 'tout' || s.space === v;
+  const visible = subs.filter((s) => inView(s, view));
+  const active = visible.filter((s) => isActive(s, now));
+  const cancelled = visible.filter((s) => !isActive(s, now));
   $('empty').hidden = subs.length > 0;
   $('content').hidden = subs.length === 0;
 
-  const t = totals(subs);
+  $('views').querySelectorAll('button').forEach((b) => {
+    b.setAttribute('aria-pressed', b.dataset.view === view);
+    b.lastChild.textContent = money(totals(subs.filter((s) => inView(s, b.dataset.view)), now).monthly);
+  });
+  const t = totals(visible, now);
   $('monthly').replaceChildren(money(t.monthly), el('small', { textContent: ' par mois' }));
-  $('yearly').textContent = `soit ${money(t.yearly)} par an pour ${plural(active.length, 'abonnement')}`;
+  $('yearly').textContent = `soit ${money(t.yearly)} par an pour ${plural(active.length, 'élément')}`;
 
   const soon = active.map((s) => ({ s, date: nextCharge(s, now) }))
     .filter((x) => x.date && daysBetween(now, x.date) <= 30).sort((a, b) => a.date.localeCompare(b.date));
@@ -187,7 +202,7 @@ function render() {
       el('h3', {}, el('span', { textContent: c }), el('span', { className: 'muted', textContent: `${money(n)} / mois` })),
       rows(items, by.cost, false)))
     : [rows(active, by[sort], true)]));
-  $('list').hidden = !active.length;
+  if (!active.length) $('list').replaceChildren(el('p', { className: 'muted', textContent: 'Rien ici pour l’instant. Touchez + pour ajouter un élément.' }));
 
   $('categories-section').hidden = perCategory.length < 2;
   $('categories').replaceChildren(...perCategory.map(([c, n]) => {
@@ -204,17 +219,30 @@ function render() {
 
 const form = $('editor-form');
 form.frequency.append(...Object.entries(FREQUENCIES).map(([value, f]) => el('option', { value, textContent: f.label })));
+form.space.append(...Object.entries(SPACES).map(([value, textContent]) => el('option', { value, textContent })));
 form.category.append(...CATEGORIES.map((c) => el('option', { value: c, textContent: c })));
+
+// Un intitulé qui commence par « Crédit » demande une date de fin.
+const wantsEndDate = () => isCredit(form.elements.name.value) || form.category.value === 'Crédits';
+const showEndDate = () => { $('end-field').hidden = !wantsEndDate(); };
+form.elements.name.addEventListener('input', () => {
+  if (isCredit(form.elements.name.value) && form.category.value === 'Autre') form.category.value = 'Crédits';
+  showEndDate();
+});
+form.category.addEventListener('change', showEndDate);
 
 function openEditor(s) {
   editing = s;
-  $('editor-title').textContent = s ? s.name : 'Ajouter un abonnement';
+  $('editor-title').textContent = s ? s.name : 'Ajouter un élément';
   form.elements.name.value = s?.name ?? '';
   form.amount.value = s ? s.amount.toFixed(2).replace('.', ',') : '';
   form.amount.setCustomValidity('');
   form.frequency.value = s?.frequency ?? 'monthly';
   form.category.value = s?.category ?? 'Autre';
   form.lastDate.value = s?.lastDate ?? '';
+  form.space.value = s?.space ?? (view === 'tout' ? 'perso' : view);
+  form.endDate.value = s?.endDate ?? '';
+  showEndDate();
   $('editor-extra').hidden = !s;
   $('toggle-cancel').textContent = s?.cancelledOn ? 'Réactiver' : 'Marquer comme résilié';
   $('editor').showModal();
@@ -230,7 +258,8 @@ form.addEventListener('submit', (e) => {
     return;
   }
   const name = form.elements.name.value.trim() || 'Sans nom';
-  const values = { name, amount, frequency: form.frequency.value, category: form.category.value, lastDate: form.lastDate.value || null };
+  const values = { name, amount, frequency: form.frequency.value, category: form.category.value, lastDate: form.lastDate.value || null,
+    space: form.space.value, endDate: (wantsEndDate() && form.endDate.value) || null };
   if (editing) {
     const manual = amount !== editing.amount ? { previousAmount: null, variable: false } : {};
     save(subs.map((s) => (s.id === editing.id ? { ...s, ...values, ...manual } : s)));
@@ -271,6 +300,16 @@ const actions = {
   },
 };
 document.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.do]()));
+$('views').append(...Object.entries(VIEWS).map(([id, label]) => {
+  const button = el('button', { type: 'button' }, el('span', { textContent: label }), el('span'));
+  button.dataset.view = id;
+  button.addEventListener('click', () => {
+    view = id;
+    try { localStorage.setItem(VIEW_STORE, id); } catch { /* préférence non retenue, sans gravité */ }
+    render();
+  });
+  return button;
+}));
 $('sort').addEventListener('change', () => {
   try { localStorage.setItem(SORT_STORE, $('sort').value); } catch { /* préférence non retenue, sans gravité */ }
   render();
@@ -291,6 +330,8 @@ $('backup-file').addEventListener('change', async (e) => {
 
 try {
   const saved = localStorage.getItem(SORT_STORE);
+  const savedView = localStorage.getItem(VIEW_STORE);
+  if (Object.hasOwn(VIEWS, savedView)) view = savedView;
   if ([...$('sort').options].some((o) => o.value === saved)) $('sort').value = saved;
 } catch { /* tri par défaut */ }
 render();

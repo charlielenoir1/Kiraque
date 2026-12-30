@@ -6,6 +6,8 @@ Application web qui simule le coût de vos abonnements par mois et par an.
 
 - Ajout, modification, suppression et résiliation, avec total recalculé aussitôt
 - Glisser une ligne vers la gauche la supprime, avec possibilité d'annuler
+- Deux parties, Perso et Famille, avec un total chacune et le cumul
+- Crédits : date de fin, nombre d'échéances et montant restants
 - Prochaines échéances, hausses de prix, classement et coût par thème
 - Sauvegarde et restauration ; les données restent dans le navigateur
 
