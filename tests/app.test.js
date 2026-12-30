@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { parseAmount, parseDate, parseCsv, parseOfx, parseStatement, mergeStatements } from '../js/parse.js';
 import { detectSubscriptions } from '../js/detect.js';
 import { nextCharge, remaining, isCredit, isActive, totals, planImport, applyPlan, readBackup } from '../js/model.js';
+import { CATEGORIES, THEME_ORDER } from '../js/catalog.js';
 import { exampleStatement, simulatedSubscriptions } from '../js/example.js';
 
 const op = (date, label, amount) => ({ date, label, text: label, amount });
@@ -157,4 +158,14 @@ test('même version partout, sinon le cache mélange les fichiers', () => {
     assert.doesNotMatch(text, /from '\.\/\w+\.js'/, f);
     for (const [, v] of text.matchAll(/\?v=(\d+)/g)) assert.equal(v, version, f);
   }
+});
+
+test('une couleur distincte par thème, en clair et en sombre', () => {
+  assert.deepEqual([...THEME_ORDER].sort(), [...CATEGORIES].sort());
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const colors = [...css.matchAll(/--s\d+: (#\w{6})/g)].map((m) => m[1]);
+  const n = CATEGORIES.length;
+  assert.equal(colors.length, n * 2);
+  assert.equal(new Set(colors.slice(0, n)).size, n);
+  assert.equal(new Set(colors.slice(n)).size, n);
 });

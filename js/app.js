@@ -1,12 +1,12 @@
-import { parseAmount } from './parse.js?v=9';
-import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=9';
-import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=9';
-import { CATEGORIES, SPACES } from './catalog.js?v=9';
-import { simulatedSubscriptions } from './example.js?v=9';
+import { parseAmount } from './parse.js?v=10';
+import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=10';
+import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=10';
+import { CATEGORIES, SPACES, THEME_ORDER } from './catalog.js?v=10';
+import { simulatedSubscriptions } from './example.js?v=10';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, avec tous les « ?v= » de index.html et des imports (vérifié par les tests).
-const VERSION = 9;
+const VERSION = 10;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';
@@ -160,11 +160,12 @@ function removeWithUndo(s) {
   sayWithUndo(`${s.name} supprimé.`, () => save([...subs.slice(0, index), s, ...subs.slice(index)]));
 }
 
-// Une couleur fixe par thème ; les autres sont en gris, reconnaissables à leur nom.
-// Cet ordre est aussi celui des tranches : il sépare les teintes proches.
-const THEME_COLORS = ['Crédits', 'Énergie & eau', 'Téléphone & internet', 'Logiciels & cloud', 'Vidéo', 'Musique', 'Assurances', 'Sport & bien-être'];
-const themeColor = (c) => (THEME_COLORS.includes(c) ? `var(--s${THEME_COLORS.indexOf(c) + 1})` : 'var(--s0)');
-const themeRank = (c) => (THEME_COLORS.includes(c) ? THEME_COLORS.indexOf(c) : THEME_COLORS.length + CATEGORIES.indexOf(c));
+const themeColor = (c) => `var(--s${THEME_ORDER.indexOf(c) + 1})`;
+const dot = (c) => {
+  const i = el('i', { className: 'dot' });
+  i.style.background = themeColor(c);
+  return i;
+};
 let theme = null;
 
 // Tranche d'anneau entre deux fractions (0 à gauche, 1 à droite) du demi-cercle.
@@ -175,7 +176,7 @@ function slicePath(from, to) {
 
 function renderChart(perCategory, total) {
   $('categories-section').hidden = !perCategory.length;
-  const parts = [...perCategory].sort((a, b) => themeRank(a[0]) - themeRank(b[0]));
+  const parts = [...perCategory].sort((a, b) => THEME_ORDER.indexOf(a[0]) - THEME_ORDER.indexOf(b[0]));
   const selected = parts.find(([c]) => c === theme);
   if (!selected) theme = null;
   const pick = (c) => { theme = theme === c ? null : c; renderChart(perCategory, total); };
@@ -203,9 +204,8 @@ function renderChart(perCategory, total) {
   // Les boutons sont conservés d'un affichage à l'autre pour ne pas perdre le focus clavier.
   const old = new Map([...$('themes').children].map((b) => [b.dataset.theme, b]));
   $('themes').replaceChildren(...parts.map(([c]) => {
-    const button = old.get(c) ?? el('button', { type: 'button' }, el('i'), c);
+    const button = old.get(c) ?? el('button', { type: 'button' }, dot(c), c);
     button.dataset.theme = c;
-    button.firstChild.style.background = themeColor(c);
     button.setAttribute('aria-pressed', c === theme);
     button.onclick = () => { pick(c); button.focus({ preventScroll: true }); };
     return button;
@@ -254,7 +254,7 @@ function render() {
   const rows = (items, order, showCategory) => el('ul', { className: 'subs' }, ...[...items].sort(order).map((s) => row(s, max, showCategory)));
   $('list').replaceChildren(...(sort === 'theme'
     ? perCategory.map(([c, n, items]) => el('section', { className: 'theme' },
-      el('h3', {}, el('span', { textContent: c }), el('span', { className: 'muted', textContent: `${money(n)} / mois` })),
+      el('h3', {}, el('span', {}, dot(c), c), el('span', { className: 'muted', textContent: `${money(n)} / mois` })),
       rows(items, by.cost, false)))
     : [rows(active, by[sort], true)]));
   if (!active.length) $('list').replaceChildren(el('p', { className: 'muted', textContent: 'Rien ici pour l’instant. Touchez + pour ajouter un élément.' }));

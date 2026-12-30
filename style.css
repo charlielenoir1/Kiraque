@@ -2,13 +2,15 @@
   color-scheme: light dark;
   --bg: #eef2f1; --card: #fff; --ink: #14211f; --muted: #566662; --line: #d5dedb;
   --accent: #0d5f55; --on-accent: #fff; --bar: #b9d8d1; --warn: #9a4a00; --danger: #a8261c; --danger-soft: #f6dcd9;
-  --s0: #8a9693; --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --s9: #a81982; --s10: #91b1f1; --s11: #7c4111; --s12: #025884; --s13: #9c7b31; --s14: #c761fc;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #101817; --card: #192422; --ink: #e8efed; --muted: #9db0ab; --line: #2d3b38;
     --accent: #6fd0bf; --on-accent: #08211d; --bar: #2c5f56; --warn: #f0ad66; --danger: #ff9a8f; --danger-soft: #4a2522;
-    --s0: #7d8a86; --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --s9: #9a01a7; --s10: #4840de; --s11: #83560d; --s12: #086990; --s13: #8c7f0e; --s14: #8a5e97;
   }
 }
 * { box-sizing: border-box; }
@@ -96,7 +98,8 @@ button:hover { border-color: var(--accent); }
 #half-text strong { font-size: clamp(1.4rem, 7vw, 1.9rem); letter-spacing: -.02em; }
 #themes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
 #themes button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; font-size: .9rem; font-weight: 400; }
-#themes i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.theme .dot { margin-right: 8px; }
 #themes [aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
 #theme-items { margin-top: 16px; border-top: 1px solid var(--line); }
 #theme-items li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 4px 0; font-variant-numeric: tabular-nums; }

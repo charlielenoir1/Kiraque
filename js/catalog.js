@@ -1,6 +1,9 @@
 // Services reconnus. `sure` : la marque ne vend que des abonnements, un seul
 // prélèvement suffit donc à la proposer.
 export const CATEGORIES = ['Vidéo', 'Musique', 'Téléphone & internet', 'Logiciels & cloud', 'Presse & lecture', 'Jeux', 'Sport & bien-être', 'Énergie & eau', 'Assurances', 'Transports', 'Banque', 'Livraison & achats', 'Crédits', 'Autre'];
+// Ordre des tranches du demi-cercle et des couleurs --s1 à --s14 de style.css.
+// Il écarte les teintes proches (daltonisme compris) : ajouter un thème à la fin, avec sa couleur.
+export const THEME_ORDER = ['Crédits', 'Énergie & eau', 'Téléphone & internet', 'Logiciels & cloud', 'Vidéo', 'Musique', 'Assurances', 'Sport & bien-être', 'Jeux', 'Transports', 'Livraison & achats', 'Banque', 'Presse & lecture', 'Autre'];
 export const SPACES = { perso: 'Perso', famille: 'Famille' };
 
 const list = (category, entries) => entries.map(([name, re, sure = false]) => ({ name, re, sure, category }));
