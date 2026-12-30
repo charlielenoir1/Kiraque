@@ -1,12 +1,12 @@
-import { parseAmount } from './parse.js?v=10';
-import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=10';
-import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=10';
-import { CATEGORIES, SPACES, THEME_ORDER } from './catalog.js?v=10';
-import { simulatedSubscriptions } from './example.js?v=10';
+import { parseAmount } from './parse.js?v=11';
+import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=11';
+import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=11';
+import { CATEGORIES, SPACES, THEME_ORDER } from './catalog.js?v=11';
+import { simulatedSubscriptions } from './example.js?v=11';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, avec tous les « ?v= » de index.html et des imports (vérifié par les tests).
-const VERSION = 10;
+const VERSION = 11;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';
@@ -175,15 +175,15 @@ function slicePath(from, to) {
 }
 
 function renderChart(perCategory, total) {
-  $('categories-section').hidden = !perCategory.length;
-  const parts = [...perCategory].sort((a, b) => THEME_ORDER.indexOf(a[0]) - THEME_ORDER.indexOf(b[0]));
+  // Tous les thèmes sont proposés ; un thème inutilisé vaut zéro et n'a pas de tranche.
+  const parts = THEME_ORDER.map((c) => perCategory.find(([name]) => name === c) ?? [c, 0, []]);
   const selected = parts.find(([c]) => c === theme);
-  if (!selected) theme = null;
   const pick = (c) => { theme = theme === c ? null : c; renderChart(perCategory, total); };
-  const percent = (n) => (n / total).toLocaleString('fr-FR', { style: 'percent', maximumFractionDigits: n / total < 0.1 ? 1 : 0 });
+  const share = (n) => n / (total || 1);
+  const percent = (n) => share(n).toLocaleString('fr-FR', { style: 'percent', maximumFractionDigits: share(n) < 0.1 ? 1 : 0 });
 
   let start = 0;
-  $('half').replaceChildren(...parts.map(([c, n]) => {
+  $('half').replaceChildren(...parts.filter(([, n]) => n > 0).map(([c, n]) => {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', slicePath(start, start += n / total));
     path.style.fill = themeColor(c);
@@ -195,6 +195,13 @@ function renderChart(perCategory, total) {
     return path;
   }));
 
+  if (!total) {
+    const empty = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    empty.setAttribute('d', slicePath(0, 1));
+    empty.classList.add('empty');
+    $('half').append(empty);
+  }
+
   const [name, cost, items] = selected ?? ['Total', total, []];
   $('half-text').replaceChildren(
     el('span', { textContent: name }),
@@ -203,9 +210,10 @@ function renderChart(perCategory, total) {
 
   // Les boutons sont conservés d'un affichage à l'autre pour ne pas perdre le focus clavier.
   const old = new Map([...$('themes').children].map((b) => [b.dataset.theme, b]));
-  $('themes').replaceChildren(...parts.map(([c]) => {
+  $('themes').replaceChildren(...parts.map(([c, n]) => {
     const button = old.get(c) ?? el('button', { type: 'button' }, dot(c), c);
     button.dataset.theme = c;
+    button.classList.toggle('unused', !n);
     button.setAttribute('aria-pressed', c === theme);
     button.onclick = () => { pick(c); button.focus({ preventScroll: true }); };
     return button;
@@ -213,6 +221,7 @@ function renderChart(perCategory, total) {
   $('theme-items').hidden = !selected;
   $('theme-items').replaceChildren(...[...items].sort((a, b) => monthlyCost(b) - monthlyCost(a)).map((s) => el('li', {},
     el('span', { textContent: s.name }), el('span', { textContent: `${money(monthlyCost(s))} / mois` }))));
+  if (selected && !items.length) $('theme-items').append(el('li', { className: 'muted', textContent: 'Aucun élément dans ce thème.' }));
 }
 
 function render() {
