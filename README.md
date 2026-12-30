@@ -5,6 +5,7 @@ Application web qui simule le coût de vos abonnements par mois et par an.
 **Version actuelle : simulation.** L'app s'ouvre avec des abonnements fictifs, sans import de fichier.
 
 - Ajout, modification, suppression et résiliation, avec total recalculé aussitôt
+- Glisser une ligne vers la gauche la supprime, avec possibilité d'annuler
 - Prochaines échéances, hausses de prix, coût par catégorie
 - Sauvegarde et restauration ; les données restent dans le navigateur
 

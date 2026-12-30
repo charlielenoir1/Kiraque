@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
   --bg: #eef2f1; --card: #fff; --ink: #14211f; --muted: #566662; --line: #d5dedb;
-  --accent: #0d5f55; --on-accent: #fff; --bar: #b9d8d1; --warn: #9a4a00; --danger: #a8261c;
+  --accent: #0d5f55; --on-accent: #fff; --bar: #b9d8d1; --warn: #9a4a00; --danger: #a8261c; --danger-soft: #f6dcd9;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #101817; --card: #192422; --ink: #e8efed; --muted: #9db0ab; --line: #2d3b38;
-    --accent: #6fd0bf; --on-accent: #08211d; --bar: #2c5f56; --warn: #f0ad66; --danger: #ff9a8f;
+    --accent: #6fd0bf; --on-accent: #08211d; --bar: #2c5f56; --warn: #f0ad66; --danger: #ff9a8f; --danger-soft: #4a2522;
   }
 }
 * { box-sizing: border-box; }
@@ -33,6 +33,9 @@ button:hover { border-color: var(--accent); }
 #notice { margin-top: 12px; }
 #message { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
 #message.error { color: var(--danger); border-color: currentColor; }
+#message.toast { position: fixed; z-index: 1; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 4px 20px rgb(0 0 0 / .25); }
+#message.toast button { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .subs button { transition: none; } }
 #empty { max-width: 34rem; display: grid; gap: 16px; margin-top: 64px; }
 #empty h2 { font-size: 1.8rem; line-height: 1.15; text-wrap: balance; }
 
@@ -48,10 +51,16 @@ button:hover { border-color: var(--accent); }
 .bar label { color: var(--muted); font-size: .9rem; }
 .bar select { min-height: 36px; padding: 4px 8px; }
 .subs { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.subs li { position: relative; overflow: hidden; }
 .subs li + li { border-top: 1px solid var(--line); }
-.subs button { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; text-align: left; border: 0; border-radius: 0; background: none; padding: 13px 16px 15px; font-weight: 400; }
+.subs button { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; text-align: left; border: 0; border-radius: 0; background: var(--card); touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .2s; padding: 13px 16px 15px; font-weight: 400; }
 .subs button:hover { background: var(--bg); }
 .subs button:focus-visible { outline-offset: -3px; }
+/* Fond rouge révélé pendant le glissement */
+.behind { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 20px; background: var(--danger-soft); color: var(--danger); font-weight: 600; visibility: hidden; }
+.dragging .behind { visibility: visible; }
+.ready .behind { background: var(--danger); color: var(--card); }
+.subs .dragging button { transition: none; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
 .price { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .price + .muted + .muted { text-align: right; }

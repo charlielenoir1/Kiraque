@@ -43,10 +43,20 @@ function save(next) {
   }
   render();
 }
+let messageTimer;
 function say(text, error = false) {
+  clearTimeout(messageTimer);
   $('message').textContent = text;
   $('message').className = error ? 'error' : '';
   $('message').hidden = !text;
+}
+function sayWithUndo(text, undo) {
+  say(text);
+  const button = el('button', { type: 'button', textContent: 'Annuler' });
+  button.addEventListener('click', () => { say(''); undo(); });
+  $('message').append(button);
+  $('message').className = 'toast';
+  messageTimer = setTimeout(() => say(''), 8000);
 }
 
 /* ---------- Affichage ---------- */
@@ -66,7 +76,58 @@ function row(s, max) {
     rise ? el('span', { className: 'warn', textContent: `En hausse : ${money(s.previousAmount)} auparavant` }) : null,
     share);
   button.addEventListener('click', () => openEditor(s));
-  return el('li', {}, button);
+  const behind = el('span', { className: 'behind', textContent: 'Supprimer' });
+  behind.setAttribute('aria-hidden', 'true');
+  const li = el('li', {}, behind, button);
+  swipeToDelete(li, button, () => removeWithUndo(s));
+  return li;
+}
+
+// Glisser vers la gauche : au-delà du seuil, relâcher supprime la ligne.
+function swipeToDelete(li, button, onDelete) {
+  let start = null, dx = 0, dragging = false;
+  const threshold = () => Math.min(li.offsetWidth * 0.4, 150);
+  const reset = () => {
+    start = null;
+    dragging = false;
+    li.classList.remove('dragging', 'ready');
+    button.style.transform = '';
+  };
+  button.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    start = { x: e.clientX, y: e.clientY };
+    dx = 0;
+  });
+  button.addEventListener('pointermove', (e) => {
+    if (!start || !e.isPrimary) return;
+    const x = e.clientX - start.x;
+    if (!dragging) {
+      if (x > -10 || Math.abs(x) <= Math.abs(e.clientY - start.y)) return;
+      dragging = true;
+      button.setPointerCapture(e.pointerId);
+      li.classList.add('dragging');
+    }
+    dx = Math.min(0, x);
+    button.style.transform = `translateX(${dx}px)`;
+    li.classList.toggle('ready', -dx >= threshold());
+  });
+  button.addEventListener('pointerup', () => {
+    if (!dragging) { start = null; return; }
+    // Le relâchement déclenche aussi un clic, qui ne doit pas ouvrir la fiche.
+    const block = (e) => { e.stopImmediatePropagation(); e.preventDefault(); };
+    button.addEventListener('click', block, { capture: true, once: true });
+    setTimeout(() => button.removeEventListener('click', block, { capture: true }));
+    const remove = -dx >= threshold();
+    reset();
+    if (remove) onDelete();
+  });
+  button.addEventListener('pointercancel', reset);
+}
+
+function removeWithUndo(s) {
+  const index = subs.findIndex((x) => x.id === s.id);
+  save(subs.filter((x) => x.id !== s.id));
+  sayWithUndo(`${s.name} supprimé.`, () => save(subs.toSpliced(index, 0, s)));
 }
 
 function render() {
