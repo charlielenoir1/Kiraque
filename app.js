@@ -1,4 +1,4 @@
-// Abomètre : toute l'application tient dans ce fichier.
+// Kiraque : toute l'application tient dans ce fichier.
 
 /* ========== Lecture des relevés bancaires ========== */
 
@@ -523,7 +523,7 @@ function exampleStatement(end) {
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, avec les « ?v= » de index.html (vérifié par les tests).
-const VERSION = 14;
+const VERSION = 15;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';
@@ -865,7 +865,7 @@ const actions = {
   },
   async backup() {
     if (!subs.length) { say('Rien à exporter : la liste est vide.'); return; }
-    const name = `abometre-${today()}.json`;
+    const name = `kiraque-${today()}.json`;
     const file = new File([JSON.stringify({ version: 1, exportedOn: today(), subscriptions: subs }, null, 2)], name, { type: 'application/json' });
     // Sur téléphone, le menu de partage permet de choisir où envoyer le fichier.
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
