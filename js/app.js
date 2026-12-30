@@ -6,7 +6,7 @@ import { simulatedSubscriptions } from './example.js';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, ici et dans les liens « ?v= » de index.html.
-const VERSION = 5;
+const VERSION = 6;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const $ = (id) => document.getElementById(id);

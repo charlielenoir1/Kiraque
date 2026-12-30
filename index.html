@@ -12,15 +12,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=5">
-<script type="module" src="js/app.js?v=5"></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script type="module" src="js/app.js?v=6"></script>
 </head>
 <body>
 <header class="top">
   <h1>Mes abonnements</h1>
-  <div class="actions">
-    <button type="button" class="primary" data-do="add">Ajouter</button>
-  </div>
 </header>
 <main>
   <p class="muted" id="notice">Simulation : les abonnements de départ sont fictifs. Modifiez-les, résiliez-les ou ajoutez les vôtres pour voir le total changer. Glissez une ligne vers la gauche pour la supprimer.</p>
@@ -73,6 +70,9 @@
   <button type="button" class="link" data-do="clear">Tout effacer</button>
   <p class="muted" id="version">L’app n’a pas démarré. Rechargez la page.</p>
 </footer>
+<button type="button" class="primary fab" data-do="add" aria-label="Ajouter un abonnement">
+  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+</button>
 
 <input type="file" id="backup-file" accept=".json,application/json" hidden>
 

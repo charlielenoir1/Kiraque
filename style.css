@@ -11,7 +11,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0 auto; max-width: 760px; padding: max(20px, env(safe-area-inset-top)) 16px 40px; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 760px; padding: max(20px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
 h1, h2, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 h1 { font-size: 1.2rem; }
@@ -33,7 +33,7 @@ button:hover { border-color: var(--accent); }
 #notice { margin-top: 12px; }
 #message { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
 #message.error { color: var(--danger); border-color: currentColor; }
-#message.toast { pointer-events: none; position: fixed; z-index: 1; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 4px 20px rgb(0 0 0 / .25); }
+#message.toast { pointer-events: none; position: fixed; z-index: 1; left: 16px; right: 92px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 4px 20px rgb(0 0 0 / .25); }
 #message.toast button { pointer-events: auto; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .subs button { transition: none; } }
 #empty { max-width: 34rem; display: grid; gap: 16px; margin-top: 64px; }
@@ -60,6 +60,8 @@ button:hover { border-color: var(--accent); }
 .theme h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-size: 1rem; }
 .theme h3 .muted { font-weight: 400; font-variant-numeric: tabular-nums; }
 .theme .subs { margin-top: 8px; }
+/* Bouton flottant, aligné sur la colonne de contenu quand l'écran est large */
+.fab { position: fixed; z-index: 1; right: max(16px, calc(50vw - 364px)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
 /* Fond rouge révélé pendant le glissement */
 .behind { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 20px; background: var(--danger-soft); color: var(--danger); font-weight: 600; visibility: hidden; }
 .dragging .behind { visibility: visible; }
