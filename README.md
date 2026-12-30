@@ -8,7 +8,7 @@ Application web qui simule le coût de vos abonnements par mois et par an.
 - Glisser une ligne vers la gauche la supprime, avec possibilité d'annuler
 - Deux parties, Perso et Famille, avec un total chacune et le cumul
 - Crédits : date de fin, nombre d'échéances et montant restants
-- Prochaines échéances, hausses de prix, classement et coût par thème
+- Prochaines échéances, hausses de prix, classement par thème et demi-cercle des coûts
 - Sauvegarde et restauration ; les données restent dans le navigateur
 
 La lecture de relevés CSV/OFX (`parse.js`, `detect.js`) est écrite et testée, mais pas proposée dans l'interface.

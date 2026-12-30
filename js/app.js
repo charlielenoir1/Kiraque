@@ -1,12 +1,12 @@
-import { parseAmount } from './parse.js?v=8';
-import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=8';
-import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=8';
-import { CATEGORIES, SPACES } from './catalog.js?v=8';
-import { simulatedSubscriptions } from './example.js?v=8';
+import { parseAmount } from './parse.js?v=9';
+import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=9';
+import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=9';
+import { CATEGORIES, SPACES } from './catalog.js?v=9';
+import { simulatedSubscriptions } from './example.js?v=9';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, avec tous les « ?v= » de index.html et des imports (vérifié par les tests).
-const VERSION = 8;
+const VERSION = 9;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';
@@ -160,6 +160,61 @@ function removeWithUndo(s) {
   sayWithUndo(`${s.name} supprimé.`, () => save([...subs.slice(0, index), s, ...subs.slice(index)]));
 }
 
+// Une couleur fixe par thème ; les autres sont en gris, reconnaissables à leur nom.
+// Cet ordre est aussi celui des tranches : il sépare les teintes proches.
+const THEME_COLORS = ['Crédits', 'Énergie & eau', 'Téléphone & internet', 'Logiciels & cloud', 'Vidéo', 'Musique', 'Assurances', 'Sport & bien-être'];
+const themeColor = (c) => (THEME_COLORS.includes(c) ? `var(--s${THEME_COLORS.indexOf(c) + 1})` : 'var(--s0)');
+const themeRank = (c) => (THEME_COLORS.includes(c) ? THEME_COLORS.indexOf(c) : THEME_COLORS.length + CATEGORIES.indexOf(c));
+let theme = null;
+
+// Tranche d'anneau entre deux fractions (0 à gauche, 1 à droite) du demi-cercle.
+function slicePath(from, to) {
+  const point = (r, f) => `${(100 - r * Math.cos(Math.PI * f)).toFixed(3)} ${(100 - r * Math.sin(Math.PI * f)).toFixed(3)}`;
+  return `M${point(99, from)}A99 99 0 0 1 ${point(99, to)}L${point(66, to)}A66 66 0 0 0 ${point(66, from)}Z`;
+}
+
+function renderChart(perCategory, total) {
+  $('categories-section').hidden = !perCategory.length;
+  const parts = [...perCategory].sort((a, b) => themeRank(a[0]) - themeRank(b[0]));
+  const selected = parts.find(([c]) => c === theme);
+  if (!selected) theme = null;
+  const pick = (c) => { theme = theme === c ? null : c; renderChart(perCategory, total); };
+  const percent = (n) => (n / total).toLocaleString('fr-FR', { style: 'percent', maximumFractionDigits: n / total < 0.1 ? 1 : 0 });
+
+  let start = 0;
+  $('half').replaceChildren(...parts.map(([c, n]) => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', slicePath(start, start += n / total));
+    path.style.fill = themeColor(c);
+    path.classList.toggle('dim', Boolean(theme) && c !== theme);
+    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    title.textContent = `${c} : ${money(n)} / mois`;
+    path.append(title);
+    path.addEventListener('click', () => pick(c));
+    return path;
+  }));
+
+  const [name, cost, items] = selected ?? ['Total', total, []];
+  $('half-text').replaceChildren(
+    el('span', { textContent: name }),
+    el('strong', { textContent: money(cost) }),
+    el('span', { className: 'muted', textContent: selected ? `par mois · ${percent(cost)}` : 'par mois' }));
+
+  // Les boutons sont conservés d'un affichage à l'autre pour ne pas perdre le focus clavier.
+  const old = new Map([...$('themes').children].map((b) => [b.dataset.theme, b]));
+  $('themes').replaceChildren(...parts.map(([c]) => {
+    const button = old.get(c) ?? el('button', { type: 'button' }, el('i'), c);
+    button.dataset.theme = c;
+    button.firstChild.style.background = themeColor(c);
+    button.setAttribute('aria-pressed', c === theme);
+    button.onclick = () => { pick(c); button.focus({ preventScroll: true }); };
+    return button;
+  }));
+  $('theme-items').hidden = !selected;
+  $('theme-items').replaceChildren(...[...items].sort((a, b) => monthlyCost(b) - monthlyCost(a)).map((s) => el('li', {},
+    el('span', { textContent: s.name }), el('span', { textContent: `${money(monthlyCost(s))} / mois` }))));
+}
+
 function render() {
   const now = today();
   const inView = (s, v) => v === 'tout' || s.space === v;
@@ -204,12 +259,7 @@ function render() {
     : [rows(active, by[sort], true)]));
   if (!active.length) $('list').replaceChildren(el('p', { className: 'muted', textContent: 'Rien ici pour l’instant. Touchez + pour ajouter un élément.' }));
 
-  $('categories-section').hidden = perCategory.length < 2;
-  $('categories').replaceChildren(...perCategory.map(([c, n]) => {
-    const fill = el('span');
-    fill.style.width = `${(n / t.monthly) * 100}%`;
-    return el('li', {}, el('span', { textContent: c }), el('span', { textContent: `${money(n)} / mois` }), el('div', { className: 'track' }, fill));
-  }));
+  renderChart(perCategory, t.monthly);
 
   $('cancelled-section').hidden = !cancelled.length;
   $('cancelled').replaceChildren(...cancelled.map((s) => row(s, 1)));
