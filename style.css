@@ -35,10 +35,9 @@ button:hover { border-color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 #notice { margin-top: 12px; }
-#message { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
 #message.error { color: var(--danger); border-color: currentColor; }
-#message.toast { pointer-events: none; position: fixed; z-index: 1; left: 16px; right: 92px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 4px 20px rgb(0 0 0 / .25); }
-#message.toast button { pointer-events: auto; color: var(--accent); }
+#message { padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); pointer-events: none; position: fixed; z-index: 1; left: 16px; right: 92px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 4px 20px rgb(0 0 0 / .25); }
+#message button { pointer-events: auto; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .subs button { transition: none; } }
 #empty { max-width: 34rem; display: grid; gap: 16px; margin-top: 64px; }
 #empty h2 { font-size: 1.8rem; line-height: 1.15; text-wrap: balance; }
@@ -73,6 +72,7 @@ button:hover { border-color: var(--accent); }
 .theme .subs { margin-top: 8px; }
 /* Bouton flottant, aligné sur la colonne de contenu quand l'écran est large */
 .fab { position: fixed; z-index: 1; right: max(16px, calc(50vw - 364px)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
+#backup p { margin: 4px 0 12px; }
 /* Fond rouge révélé pendant le glissement */
 .behind { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 20px; background: var(--danger-soft); color: var(--danger); font-weight: 600; visibility: hidden; }
 .dragging .behind { visibility: visible; }

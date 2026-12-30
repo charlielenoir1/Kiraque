@@ -1,12 +1,12 @@
-import { parseAmount } from './parse.js?v=11';
-import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=11';
-import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=11';
-import { CATEGORIES, SPACES, THEME_ORDER } from './catalog.js?v=11';
-import { simulatedSubscriptions } from './example.js?v=11';
+import { parseAmount } from './parse.js?v=12';
+import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js?v=12';
+import { nextCharge, totals, remaining, isCredit, isActive, readBackup } from './model.js?v=12';
+import { CATEGORIES, SPACES, THEME_ORDER } from './catalog.js?v=12';
+import { simulatedSubscriptions } from './example.js?v=12';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, avec tous les « ?v= » de index.html et des imports (vérifié par les tests).
-const VERSION = 11;
+const VERSION = 12;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';
@@ -55,14 +55,13 @@ function say(text, error = false) {
   $('message').textContent = text;
   $('message').className = error ? 'error' : '';
   $('message').hidden = !text;
+  if (text) messageTimer = setTimeout(() => say(''), error ? 15000 : 8000);
 }
 function sayWithUndo(text, undo) {
   say(text);
   const button = el('button', { type: 'button', textContent: 'Annuler' });
   button.addEventListener('click', () => { say(''); undo(); });
   $('message').append(button);
-  $('message').className = 'toast';
-  messageTimer = setTimeout(() => say(''), 8000);
 }
 
 /* ---------- Affichage ---------- */
@@ -347,10 +346,24 @@ const actions = {
     save(simulatedSubscriptions(today()));
     say('Simulation réinitialisée.');
   },
-  backup() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, subscriptions: subs }, null, 2)], { type: 'application/json' }));
-    el('a', { href: url, download: `abonnements-${today()}.json` }).click();
+  async backup() {
+    if (!subs.length) { say('Rien à exporter : la liste est vide.'); return; }
+    const name = `abonnements-${today()}.json`;
+    const file = new File([JSON.stringify({ version: 1, exportedOn: today(), subscriptions: subs }, null, 2)], name, { type: 'application/json' });
+    // Sur téléphone, le menu de partage permet de choisir où envoyer le fichier.
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        say('Sauvegarde exportée.');
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    const url = URL.createObjectURL(file);
+    el('a', { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+    say(`Sauvegarde téléchargée : ${name}`);
   },
   clear() {
     if (!subs.length || !confirm('Effacer tous les abonnements enregistrés sur cet appareil ?')) return;
@@ -379,9 +392,10 @@ $('backup-file').addEventListener('change', async (e) => {
   if (!file) return;
   try {
     const restored = readBackup(await file.text());
-    if (subs.length && !confirm(`Remplacer vos ${plural(subs.length, 'abonnement')} par les ${restored.length} de la sauvegarde ?`)) return;
+    if (subs.length && !confirm(`Remplacer la liste actuelle (${plural(subs.length, 'élément')}) par celle de la sauvegarde (${plural(restored.length, 'élément')}) ?`)) return;
     save(restored);
-    say(`${plural(restored.length, 'abonnement')} restauré${restored.length > 1 ? 's' : ''}.`);
+    say(`Sauvegarde importée : ${plural(restored.length, 'élément')}.`);
+    scrollTo({ top: 0 });
   } catch (err) {
     say(err.message, true);
   }
