@@ -98,9 +98,9 @@ function render() {
     .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   $('categories-section').hidden = perCategory.length < 2;
   $('categories').replaceChildren(...perCategory.map(([c, n]) => {
-    const meter = el('meter', { min: 0, max: t.monthly, value: n });
-    meter.setAttribute('aria-label', c);
-    return el('li', {}, el('span', { textContent: c }), el('span', { textContent: `${money(n)} / mois` }), meter);
+    const fill = el('span');
+    fill.style.width = `${(n / t.monthly) * 100}%`;
+    return el('li', {}, el('span', { textContent: c }), el('span', { textContent: `${money(n)} / mois` }), el('div', { className: 'track' }, fill));
   }));
 
   $('cancelled-section').hidden = !cancelled.length;
