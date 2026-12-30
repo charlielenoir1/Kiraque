@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Aucune connexion vers l'extérieur n'est permise : les relevés restent sur l'appareil. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mes abonnements</title>
+<meta name="description" content="Retrouvez vos abonnements et leur coût à partir de vos relevés bancaires.">
+<meta name="theme-color" content="#eef2f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101817" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Mes abonnements</h1>
+  <div class="actions">
+    <button type="button" data-do="add">Ajouter</button>
+    <button type="button" class="primary" data-do="import">Importer un relevé</button>
+  </div>
+</header>
+<main>
+  <p id="message" role="status" hidden></p>
+  <section id="empty" hidden>
+    <h2>Retrouvez ce que vous payez chaque mois</h2>
+    <p>Téléchargez un relevé au format CSV ou OFX sur le site de votre banque, puis importez-le ici. L’application repère les paiements qui reviennent et calcule leur coût.</p>
+    <p>Trois mois d’historique suffisent pour les abonnements mensuels ; il faut un peu plus d’un an pour les annuels.</p>
+    <div class="actions">
+      <button type="button" class="primary" data-do="import">Importer un relevé</button>
+      <button type="button" data-do="example">Essayer avec un exemple</button>
+    </div>
+    <p class="muted">Le relevé est lu sur votre appareil et n’est envoyé nulle part.</p>
+  </section>
+  <div id="content" hidden>
+    <section class="total" aria-label="Coût total">
+      <p class="big" id="monthly"></p>
+      <p id="yearly"></p>
+    </section>
+    <section id="soon-section">
+      <h2>Dans les 30 prochains jours</h2>
+      <ol id="soon"></ol>
+    </section>
+    <section>
+      <div class="bar">
+        <h2>Abonnements</h2>
+        <label>Trier par
+          <select id="sort">
+            <option value="cost">coût</option>
+            <option value="date">échéance</option>
+            <option value="name">nom</option>
+          </select>
+        </label>
+      </div>
+      <ul id="list" class="subs"></ul>
+    </section>
+    <section id="categories-section">
+      <h2>Par catégorie</h2>
+      <ul id="categories"></ul>
+    </section>
+    <section id="cancelled-section">
+      <h2>Résiliés</h2>
+      <ul id="cancelled" class="subs"></ul>
+    </section>
+  </div>
+</main>
+<footer>
+  <button type="button" class="link" data-do="backup">Sauvegarder</button>
+  <button type="button" class="link" data-do="restore">Restaurer</button>
+  <button type="button" class="link" data-do="clear">Tout effacer</button>
+</footer>
+
+<input type="file" id="statement-file" multiple hidden>
+<input type="file" id="backup-file" accept=".json,application/json" hidden>
+
+<dialog id="review" aria-labelledby="review-title">
+  <form method="dialog">
+    <h2 id="review-title"></h2>
+    <p id="review-info" class="muted"></p>
+    <ul id="review-list"></ul>
+    <div class="actions end">
+      <button value="cancel">Annuler</button>
+      <button value="ok" class="primary" id="review-ok">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog" id="editor-form">
+    <h2 id="editor-title"></h2>
+    <label>Nom <input name="name" required maxlength="60" autocomplete="off"></label>
+    <div class="pair">
+      <label>Montant (€) <input name="amount" required inputmode="decimal" autocomplete="off"></label>
+      <label>Fréquence <select name="frequency"></select></label>
+    </div>
+    <label>Catégorie <select name="category"></select></label>
+    <label>Dernier prélèvement <input name="lastDate" type="date"></label>
+    <div class="actions" id="editor-extra">
+      <button type="button" id="toggle-cancel"></button>
+      <button type="button" class="danger" id="remove">Supprimer</button>
+    </div>
+    <div class="actions end">
+      <button value="cancel" formnovalidate>Annuler</button>
+      <button value="ok" class="primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
