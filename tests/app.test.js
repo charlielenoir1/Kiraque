@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseAmount, parseDate, parseCsv, parseOfx, parseStatement, mergeStatements } from '../js/parse.js';
 import { detectSubscriptions } from '../js/detect.js';
 import { nextCharge, totals, planImport, applyPlan, readBackup } from '../js/model.js';
-import { exampleStatement } from '../js/example.js';
+import { exampleStatement, simulatedSubscriptions } from '../js/example.js';
 
 const op = (date, label, amount) => ({ date, label, text: label, amount });
 const monthly = (label, amounts, day = '05') => amounts.map((a, i) => op(`2026-${String(i + 1).padStart(2, '0')}-${day}`, label, -a));
@@ -120,4 +120,11 @@ test('exemple', () => {
     const found = detectSubscriptions(parseStatement(bytes(exampleStatement(day))));
     assert.deepEqual(found.map((s) => s.name).sort(), ['Amazon Prime', 'Apple', 'Basic-Fit', 'Deezer', 'EDF', 'Free Mobile', 'Les Paniers Du Coin', 'Netflix', 'Spotify'].sort(), day);
   }
+});
+
+test('simulation de départ', () => {
+  const subs = simulatedSubscriptions('2026-12-30');
+  assert.equal(subs.length, 9);
+  assert.deepEqual(subs.filter((s) => s.cancelledOn).map((s) => s.name), ['Deezer']);
+  assert.deepEqual(readBackup(JSON.stringify({ subscriptions: subs })), subs);
 });

@@ -30,6 +30,7 @@ button:hover { border-color: var(--accent); }
 .link { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 8px; font-weight: 400; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+#notice { margin-top: 12px; }
 #message { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
 #message.error { color: var(--danger); border-color: currentColor; }
 #empty { max-width: 34rem; display: grid; gap: 16px; margin-top: 64px; }
@@ -71,8 +72,3 @@ dialog form { display: grid; gap: 16px; }
 dialog form > label, .pair label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); min-width: 0; }
 dialog input:not([type=checkbox]), dialog select { width: 100%; font-size: 1rem; color: var(--ink); background: var(--bg); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-#review-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; align-items: center; }
-#review-list li + li { border-top: 1px solid var(--line); }
-#review-list input { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
-#review-list .muted, #review-list .warn { grid-column: 2 / -1; }
-#review .end { position: sticky; bottom: -20px; background: var(--card); padding: 12px 0 20px; margin-bottom: -20px; }

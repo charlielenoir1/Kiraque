@@ -1,9 +1,11 @@
-import { parseStatement, parseAmount, mergeStatements } from './parse.js';
-import { detectSubscriptions, identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js';
-import { nextCharge, totals, planImport, applyPlan, readBackup } from './model.js';
+import { parseAmount } from './parse.js';
+import { identify, FREQUENCIES, monthlyCost, daysBetween } from './detect.js';
+import { nextCharge, totals, readBackup } from './model.js';
 import { CATEGORIES } from './catalog.js';
+import { simulatedSubscriptions } from './example.js';
 
-const STORE = 'abonnements.v1';
+// Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
+const STORE = 'abonnements.simulation.v1';
 const $ = (id) => document.getElementById(id);
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 const money = (n) => euro.format(n);
@@ -27,9 +29,9 @@ let editing = null;
 function load() {
   try {
     const raw = localStorage.getItem(STORE);
-    return raw ? readBackup(raw) : [];
+    return raw ? readBackup(raw) : simulatedSubscriptions(today());
   } catch {
-    return [];
+    return simulatedSubscriptions(today());
   }
 }
 function save(next) {
@@ -107,70 +109,6 @@ function render() {
   $('cancelled').replaceChildren(...cancelled.map((s) => row(s, 1)));
 }
 
-/* ---------- Import ---------- */
-
-async function importFiles(files) {
-  say('');
-  const lists = [];
-  for (const file of files) {
-    try {
-      lists.push(parseStatement(await file.arrayBuffer()));
-    } catch (e) {
-      say(`${file.name} : ${e.message}`, true);
-      return;
-    }
-  }
-  review(mergeStatements(lists));
-}
-
-function reviewNote({ action, candidate: c, match }) {
-  const seen = `${plural(c.count, 'paiement')}, dernier le ${longDate(c.lastDate)}`;
-  switch (action) {
-    case 'price': return [`Déjà suivi. Montant : ${money(match.amount)} → ${money(c.amount)}`, c.amount > match.amount];
-    case 'date': return ['Déjà suivi, dernier paiement à mettre à jour', false];
-    case 'close': return [`Plus débité depuis le ${longDate(c.lastDate)}. Cocher pour le marquer résilié`, true];
-    case 'reopen': return [`Encore débité le ${longDate(c.lastDate)} alors qu’il est marqué résilié. Cocher pour le réactiver`, true];
-    default:
-      if (c.ended) return [`${seen}. Semble arrêté`, true];
-      if (!c.confident) return [`${seen}. À vérifier : trop peu de recul ou montant irrégulier`, true];
-      return [seen, false];
-  }
-}
-
-function review(ops) {
-  const plan = planImport(subs, detectSubscriptions(ops));
-  const shown = plan.filter((p) => p.action !== 'none');
-  const same = plan.length - shown.length;
-  const period = `${plural(ops.length, 'opération')} du ${longDate(ops[0].date)} au ${longDate(ops.at(-1).date)}`;
-  if (!shown.length) {
-    say(same ? `Rien de nouveau : vos abonnements sont déjà à jour (${period}).`
-      : `Aucun paiement récurrent trouvé (${period}). Essayez avec un relevé couvrant au moins trois mois.`);
-    return;
-  }
-  $('review-title').textContent = `${plural(shown.length, 'abonnement')} à vérifier`;
-  $('review-info').textContent = `${period}. Décochez ce qui n’est pas un abonnement.${same ? ` ${same} déjà à jour.` : ''}`;
-  const update = () => { $('review-ok').disabled = !shown.some((p) => p.selected); };
-  $('review-list').replaceChildren(...shown.map((p) => {
-    const c = p.candidate;
-    const [note, warn] = reviewNote(p);
-    const box = el('input', { type: 'checkbox', checked: p.selected });
-    box.addEventListener('change', () => { p.selected = box.checked; update(); });
-    return el('li', {}, el('label', {}, box,
-      el('span', { className: 'name', textContent: p.match?.name ?? c.name }),
-      el('span', { className: 'price', textContent: `${c.variable ? '≈ ' : ''}${money(c.amount)} / ${FREQUENCIES[c.frequency].unit}` }),
-      el('span', { className: warn ? 'warn' : 'muted', textContent: note })));
-  }));
-  update();
-  $('review').returnValue = '';
-  $('review').onclose = () => {
-    if ($('review').returnValue !== 'ok') return;
-    const n = shown.filter((p) => p.selected).length;
-    say(`${plural(n, 'abonnement')} enregistré${n > 1 ? 's' : ''}.`);
-    save(applyPlan(subs, shown, newId));
-  };
-  $('review').showModal();
-}
-
 /* ---------- Ajout et modification ---------- */
 
 const form = $('editor-form');
@@ -208,7 +146,7 @@ form.addEventListener('submit', (e) => {
   } else save([...subs, { id: newId(), key: keyFor(name), previousAmount: null, variable: false, cancelledOn: null, ...values }]);
   say('');
 });
-// Même clé que l'import : un ajout manuel sera reconnu dans un futur relevé.
+// Même clé que la détection : un ajout manuel sera reconnu dans un relevé, une fois l'import activé.
 const keyFor = (name) => identify({ label: name, text: name })?.key ?? name;
 $('toggle-cancel').addEventListener('click', () => {
   save(subs.map((s) => (s.id === editing.id ? { ...s, cancelledOn: s.cancelledOn ? null : today() } : s)));
@@ -224,15 +162,11 @@ $('remove').addEventListener('click', () => {
 
 const actions = {
   add: () => openEditor(null),
-  import: () => $('statement-file').click(),
   restore: () => $('backup-file').click(),
-  async example() {
-    try {
-      const { exampleStatement } = await import('./example.js');
-      review(parseStatement(new TextEncoder().encode(exampleStatement(today())).buffer));
-    } catch {
-      say("L'exemple n'a pas pu être chargé. Vérifiez votre connexion et réessayez.", true);
-    }
+  simulate() {
+    if (subs.length && !confirm('Remplacer la liste actuelle par les abonnements fictifs de départ ?')) return;
+    save(simulatedSubscriptions(today()));
+    say('Simulation réinitialisée.');
   },
   backup() {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, subscriptions: subs }, null, 2)], { type: 'application/json' }));
@@ -247,11 +181,6 @@ const actions = {
 };
 document.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.do]()));
 $('sort').addEventListener('change', render);
-$('statement-file').addEventListener('change', async (e) => {
-  const files = [...e.target.files];
-  if (files.length) await importFiles(files);
-  e.target.value = '';
-});
 $('backup-file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';

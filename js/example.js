@@ -1,3 +1,14 @@
+import { parseCsv } from './parse.js';
+import { detectSubscriptions } from './detect.js';
+import { planImport, applyPlan } from './model.js';
+
+// Abonnements fictifs, obtenus en passant le relevé fictif dans la vraie détection.
+export function simulatedSubscriptions(today) {
+  const plan = planImport([], detectSubscriptions(parseCsv(exampleStatement(today)))).map((p) => ({ ...p, selected: true }));
+  let n = 0;
+  return applyPlan([], plan, () => `sim${n++}`).map((s, i) => (plan[i].candidate.ended ? { ...s, cancelledOn: s.lastDate } : s));
+}
+
 // Relevé fictif sur 13 mois se terminant à la date donnée.
 export function exampleStatement(end) {
   const [y, m, d] = end.split('-').map(Number);

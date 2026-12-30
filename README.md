@@ -1,14 +1,14 @@
 # Mes abonnements
 
-Application web qui retrouve vos abonnements dans vos relevés bancaires et calcule leur coût par mois et par an.
+Application web qui simule le coût de vos abonnements par mois et par an.
 
-- Import CSV ou OFX, un ou plusieurs relevés à la fois
-- Détection des paiements hebdomadaires, mensuels, trimestriels, semestriels et annuels, à valider avant enregistrement
-- Prochaines échéances, hausses de prix, coût par catégorie, abonnements résiliés
-- Ajout et modification à la main, sauvegarde et restauration
-- Les relevés sont lus dans le navigateur et ne sont ni envoyés ni conservés ; seuls les abonnements validés sont enregistrés, sur l'appareil
+**Version actuelle : simulation.** L'app s'ouvre avec des abonnements fictifs, sans import de fichier.
 
-Limites : pas de connexion directe à la banque, pas de PDF ni d'Excel, montants en euros uniquement.
+- Ajout, modification, suppression et résiliation, avec total recalculé aussitôt
+- Prochaines échéances, hausses de prix, coût par catégorie
+- Sauvegarde et restauration ; les données restent dans le navigateur
+
+La lecture de relevés CSV/OFX (`parse.js`, `detect.js`) est écrite et testée, mais pas proposée dans l'interface.
 
 ## Lancer
 
@@ -25,4 +25,5 @@ Il n'y a ni dépendance ni étape de compilation. Pour y accéder depuis un tél
 - `js/detect.js` : détection des paiements récurrents
 - `js/catalog.js` : services reconnus et catégories, à compléter au besoin
 - `js/model.js` : échéances, totaux, réimport, sauvegarde
+- `js/example.js` : abonnements fictifs de départ
 - `js/app.js` : interface

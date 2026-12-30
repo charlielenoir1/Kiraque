@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Aucune connexion vers l'extérieur n'est permise : les relevés restent sur l'appareil. -->
+<!-- Aucune connexion vers l'extérieur n'est permise : les données restent sur l'appareil. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Mes abonnements</title>
-<meta name="description" content="Retrouvez vos abonnements et leur coût à partir de vos relevés bancaires.">
+<meta name="description" content="Simulez le coût de vos abonnements par mois et par an.">
 <meta name="theme-color" content="#eef2f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101817" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,21 +19,19 @@
 <header class="top">
   <h1>Mes abonnements</h1>
   <div class="actions">
-    <button type="button" data-do="add">Ajouter</button>
-    <button type="button" class="primary" data-do="import">Importer un relevé</button>
+    <button type="button" class="primary" data-do="add">Ajouter</button>
   </div>
 </header>
 <main>
+  <p class="muted" id="notice">Simulation : les abonnements de départ sont fictifs. Modifiez-les, résiliez-les ou ajoutez les vôtres pour voir le total changer.</p>
   <p id="message" role="status" hidden></p>
   <section id="empty" hidden>
-    <h2>Retrouvez ce que vous payez chaque mois</h2>
-    <p>Téléchargez un relevé au format CSV ou OFX sur le site de votre banque, puis importez-le ici. L’application repère les paiements qui reviennent et calcule leur coût.</p>
-    <p>Trois mois d’historique suffisent pour les abonnements mensuels ; il faut un peu plus d’un an pour les annuels.</p>
+    <h2>Aucun abonnement</h2>
+    <p>Ajoutez-en un à la main ou repartez des abonnements fictifs.</p>
     <div class="actions">
-      <button type="button" class="primary" data-do="import">Importer un relevé</button>
-      <button type="button" data-do="example">Essayer avec un exemple</button>
+      <button type="button" class="primary" data-do="add">Ajouter un abonnement</button>
+      <button type="button" data-do="simulate">Charger la simulation</button>
     </div>
-    <p class="muted">Le relevé est lu sur votre appareil et n’est envoyé nulle part.</p>
   </section>
   <div id="content" hidden>
     <section class="total" aria-label="Coût total">
@@ -68,25 +66,13 @@
   </div>
 </main>
 <footer>
+  <button type="button" class="link" data-do="simulate">Réinitialiser la simulation</button>
   <button type="button" class="link" data-do="backup">Sauvegarder</button>
   <button type="button" class="link" data-do="restore">Restaurer</button>
   <button type="button" class="link" data-do="clear">Tout effacer</button>
 </footer>
 
-<input type="file" id="statement-file" multiple hidden>
 <input type="file" id="backup-file" accept=".json,application/json" hidden>
-
-<dialog id="review" aria-labelledby="review-title">
-  <form method="dialog">
-    <h2 id="review-title"></h2>
-    <p id="review-info" class="muted"></p>
-    <ul id="review-list"></ul>
-    <div class="actions end">
-      <button value="cancel">Annuler</button>
-      <button value="ok" class="primary" id="review-ok">Enregistrer</button>
-    </div>
-  </form>
-</dialog>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form method="dialog" id="editor-form">
