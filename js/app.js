@@ -93,41 +93,59 @@ function swipeToDelete(li, button, onDelete) {
     li.classList.remove('dragging', 'ready');
     button.style.transform = '';
   };
-  button.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
-    start = { x: e.clientX, y: e.clientY };
-    dx = 0;
-  });
-  button.addEventListener('pointermove', (e) => {
-    if (!start || !e.isPrimary) return;
-    const x = e.clientX - start.x;
+  const begin = (x, y) => { start = { x, y }; dx = 0; };
+  // Renvoie true tant que le geste est un glissement horizontal.
+  const move = (clientX, clientY) => {
+    if (!start) return false;
+    const x = clientX - start.x, y = clientY - start.y;
     if (!dragging) {
-      if (x > -10 || Math.abs(x) <= Math.abs(e.clientY - start.y)) return;
+      if (Math.hypot(x, y) < 6) return false;
+      // Geste vertical ou vers la droite : on laisse la page défiler.
+      if (x > 0 || Math.abs(x) < Math.abs(y)) { start = null; return false; }
       dragging = true;
-      button.setPointerCapture(e.pointerId);
       li.classList.add('dragging');
     }
     dx = Math.min(0, x);
     button.style.transform = `translateX(${dx}px)`;
     li.classList.toggle('ready', -dx >= threshold());
-  });
-  button.addEventListener('pointerup', () => {
+    return true;
+  };
+  const end = () => {
     if (!dragging) { start = null; return; }
-    // Le relâchement déclenche aussi un clic, qui ne doit pas ouvrir la fiche.
+    // Le relâchement peut aussi déclencher un clic, qui ne doit pas ouvrir la fiche.
     const block = (e) => { e.stopImmediatePropagation(); e.preventDefault(); };
     button.addEventListener('click', block, { capture: true, once: true });
-    setTimeout(() => button.removeEventListener('click', block, { capture: true }));
+    setTimeout(() => button.removeEventListener('click', block, { capture: true }), 50);
     const remove = -dx >= threshold();
     reset();
     if (remove) onDelete();
+  };
+
+  // Au doigt : preventDefault empêche le navigateur de prendre le geste pour un défilement.
+  button.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY);
+    else reset();
+  }, { passive: true });
+  button.addEventListener('touchmove', (e) => {
+    if (move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  button.addEventListener('touchend', end);
+  button.addEventListener('touchcancel', reset);
+
+  // À la souris.
+  const mouse = (e) => e.pointerType === 'mouse';
+  button.addEventListener('pointerdown', (e) => { if (mouse(e) && e.button === 0) begin(e.clientX, e.clientY); });
+  button.addEventListener('pointermove', (e) => {
+    if (mouse(e) && move(e.clientX, e.clientY)) button.setPointerCapture(e.pointerId);
   });
-  button.addEventListener('pointercancel', reset);
+  button.addEventListener('pointerup', (e) => { if (mouse(e)) end(); });
+  button.addEventListener('pointercancel', (e) => { if (mouse(e)) reset(); });
 }
 
 function removeWithUndo(s) {
   const index = subs.findIndex((x) => x.id === s.id);
   save(subs.filter((x) => x.id !== s.id));
-  sayWithUndo(`${s.name} supprimé.`, () => save(subs.toSpliced(index, 0, s)));
+  sayWithUndo(`${s.name} supprimé.`, () => save([...subs.slice(0, index), s, ...subs.slice(index)]));
 }
 
 function render() {
