@@ -523,10 +523,13 @@ function exampleStatement(end) {
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, avec les « ?v= » de index.html (vérifié par les tests).
-const VERSION = 32;
+const VERSION = 33;
 const STORE = 'abonnements.simulation.v1';
 const SORT_STORE = 'abonnements.tri';
 const VIEW_STORE = 'abonnements.partie';
+const PERIOD_STORE = 'abonnements.periode';
+// Période dans laquelle tous les coûts sont affichés.
+const PERIODS = { mois: { frequency: 'monthly', cost: monthlyCost }, an: { frequency: 'yearly', cost: yearlyCost } };
 const VIEWS = { ...SPACES, tout: 'Cumul' };
 const $ = (id) => document.getElementById(id);
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -548,6 +551,8 @@ function el(tag, props = {}, ...children) {
 let subs = load();
 let editing = null;
 let view = 'tout';
+let period = 'mois';
+const periodCost = (s) => PERIODS[period].cost(s);
 
 function load() {
   try {
@@ -593,13 +598,14 @@ function row(s, max, showCategory = true) {
   const detail = s.cancelledOn ? [tag, `Résilié, ${longDate(s.cancelledOn)}`].filter(Boolean).join(' · ')
     : !active ? [tag, `Terminé, ${longDate(s.endDate)}`].filter(Boolean).join(' · ') : [tag, showCategory && s.category, next && `${tag || showCategory ? 'prochain' : 'Prochain'} le ${showDate(next)}`].filter(Boolean).join(' · ');
   const share = el('span', { className: 'share' });
-  share.style.width = !active ? '0' : `${(monthlyCost(s) / max) * 100}%`;
+  share.style.width = !active ? '0' : `${(periodCost(s) / max) * 100}%`;
   const rise = active && s.previousAmount && s.previousAmount < s.amount;
   const button = el('button', { type: 'button' },
     el('span', { className: 'name', textContent: s.name }),
-    el('span', { className: 'price', textContent: `${s.variable ? '≈ ' : ''}${money(s.amount)} / ${f.unit}` }),
+    el('span', { className: 'price', textContent: `${s.variable ? '≈ ' : ''}${money(periodCost(s))} / ${period}` }),
     el('span', { className: 'muted', textContent: detail }),
-    el('span', { className: 'muted', textContent: s.frequency === 'monthly' ? '' : `${money(monthlyCost(s))} / mois` }),
+    // Montant réellement prélevé, s'il ne l'est pas à cette période.
+    el('span', { className: 'muted', textContent: s.frequency === PERIODS[period].frequency ? '' : `${money(s.amount)} / ${f.unit}` }),
     left?.count ? el('span', { className: 'muted left', textContent: `Jusqu’au ${longDate(s.endDate)} · reste ${plural(left.count, 'échéance')}, ${money(left.amount)}` }) : null,
     rise ? el('span', { className: 'warn', textContent: `En hausse : ${money(s.previousAmount)} auparavant` }) : null,
     share);
@@ -705,7 +711,7 @@ function renderChart(perCategory, total) {
     path.style.fill = themeColor(c);
     path.classList.toggle('dim', Boolean(theme) && c !== theme);
     const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-    title.textContent = `${c} : ${money(n)} / mois`;
+    title.textContent = `${c} : ${money(n)} / ${period}`;
     path.append(title);
     path.addEventListener('click', () => pick(c));
     return path;
@@ -718,11 +724,11 @@ function renderChart(perCategory, total) {
     $('half').append(empty);
   }
 
-  const [name, cost, items] = selected ?? ['Total', total, []];
+  const [name, sum, items] = selected ?? ['Total', total, []];
   $('half-text').replaceChildren(
     el('span', { textContent: name }),
-    el('strong', { textContent: money(cost) }),
-    el('span', { className: 'muted', textContent: selected ? `par mois · ${percent(cost)}` : 'par mois' }));
+    el('strong', { textContent: money(sum) }),
+    el('span', { className: 'muted', textContent: `par ${period}${selected ? ` · ${percent(sum)}` : ''}` }));
 
   // Les boutons sont conservés d'un affichage à l'autre pour ne pas perdre le focus clavier.
   const old = new Map([...$('themes').children].map((b) => [b.dataset.theme, b]));
@@ -735,8 +741,8 @@ function renderChart(perCategory, total) {
     return button;
   }));
   $('theme-items').hidden = !selected;
-  $('theme-items').replaceChildren(...[...items].sort((a, b) => monthlyCost(b) - monthlyCost(a)).map((s) => el('li', {},
-    el('span', { textContent: s.name }), el('span', { textContent: `${money(monthlyCost(s))} / mois` }))));
+  $('theme-items').replaceChildren(...[...items].sort((a, b) => periodCost(b) - periodCost(a)).map((s) => el('li', {},
+    el('span', { textContent: s.name }), el('span', { textContent: `${money(periodCost(s))} / ${period}` }))));
   if (selected && !items.length) $('theme-items').append(el('li', { className: 'muted', textContent: 'Aucun élément dans ce thème.' }));
 }
 
@@ -749,13 +755,16 @@ function render() {
   $('empty').hidden = subs.length > 0;
   $('content').hidden = subs.length === 0;
 
+  const perYear = period === 'an';
+  const totalOf = (list) => { const { monthly, yearly } = totals(list, now); return perYear ? yearly : monthly; };
+  $('periods').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.period === period));
   $('views').querySelectorAll('button').forEach((b) => {
     b.setAttribute('aria-pressed', b.dataset.view === view);
-    b.lastChild.textContent = money(totals(subs.filter((s) => inView(s, b.dataset.view)), now).monthly);
+    b.lastChild.textContent = money(totalOf(subs.filter((s) => inView(s, b.dataset.view))));
   });
   const t = totals(visible, now);
-  $('monthly').replaceChildren(money(t.monthly), el('small', { textContent: ' par mois' }));
-  $('yearly').textContent = `soit ${money(t.yearly)} par an pour ${plural(active.length, 'élément')}`;
+  $('total').replaceChildren(money(perYear ? t.yearly : t.monthly), el('small', { textContent: ` par ${period}` }));
+  $('total-other').textContent = `soit ${perYear ? `${money(t.monthly)} par mois` : `${money(t.yearly)} par an`} pour ${plural(active.length, 'élément')}`;
 
   const soon = active.map((s) => ({ s, date: nextCharge(s, now) }))
     .filter((x) => x.date && daysBetween(now, x.date) <= 30).sort((a, b) => a.date.localeCompare(b.date));
@@ -766,25 +775,25 @@ function render() {
 
   const perCategory = CATEGORIES.map((c) => [c, active.filter((s) => s.category === c)])
     .filter(([, items]) => items.length)
-    .map(([c, items]) => [c, items.reduce((n, s) => n + monthlyCost(s), 0), items])
+    .map(([c, items]) => [c, items.reduce((n, s) => n + periodCost(s), 0), items])
     .sort((a, b) => (a[0] === 'Autre') - (b[0] === 'Autre') || b[1] - a[1]);
 
   const by = {
-    cost: (a, b) => monthlyCost(b) - monthlyCost(a),
+    cost: (a, b) => periodCost(b) - periodCost(a),
     date: (a, b) => (nextCharge(a, now) ?? '9').localeCompare(nextCharge(b, now) ?? '9'),
     name: (a, b) => a.name.localeCompare(b.name, 'fr'),
   };
   const sort = $('sort').value;
-  const max = Math.max(...active.map(monthlyCost), 0.01);
+  const max = Math.max(...active.map(periodCost), 0.01);
   const rows = (items, order, showCategory) => el('ul', { className: 'subs' }, ...[...items].sort(order).map((s) => row(s, max, showCategory)));
   $('list').replaceChildren(...(sort === 'theme'
     ? perCategory.map(([c, n, items]) => el('section', { className: 'theme' },
-      el('h3', {}, el('span', {}, dot(c), c), el('span', { className: 'muted', textContent: `${money(n)} / mois` })),
+      el('h3', {}, el('span', {}, dot(c), c), el('span', { className: 'muted', textContent: `${money(n)} / ${period}` })),
       rows(items, by.cost, false)))
     : [rows(active, by[sort], true)]));
   if (!active.length) $('list').replaceChildren(el('p', { className: 'muted', textContent: 'Rien ici pour l’instant. Touchez + pour ajouter un élément.' }));
 
-  renderChart(perCategory, t.monthly);
+  renderChart(perCategory, perYear ? t.yearly : t.monthly);
 
   $('cancelled-section').hidden = !cancelled.length;
   $('cancelled').replaceChildren(...cancelled.map((s) => row(s, 1)));
@@ -899,6 +908,11 @@ $('views').append(...Object.entries(VIEWS).map(([id, label]) => {
   });
   return button;
 }));
+$('periods').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  period = b.dataset.period;
+  try { localStorage.setItem(PERIOD_STORE, period); } catch { /* préférence non retenue, sans gravité */ }
+  render();
+}));
 $('sort').addEventListener('change', () => {
   try { localStorage.setItem(SORT_STORE, $('sort').value); } catch { /* préférence non retenue, sans gravité */ }
   render();
@@ -921,6 +935,8 @@ $('backup-file').addEventListener('change', async (e) => {
 try {
   const saved = localStorage.getItem(SORT_STORE);
   const savedView = localStorage.getItem(VIEW_STORE);
+  const savedPeriod = localStorage.getItem(PERIOD_STORE);
+  if (Object.hasOwn(PERIODS, savedPeriod)) period = savedPeriod;
   if (Object.hasOwn(VIEWS, savedView)) view = savedView;
   if ([...$('sort').options].some((o) => o.value === saved)) $('sort').value = saved;
 } catch { /* tri par défaut */ }

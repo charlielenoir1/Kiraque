@@ -11,14 +11,14 @@
 <meta name="theme-color" content="#eef2f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101817" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg?v=32" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=32">
-<link rel="stylesheet" href="style.css?v=32">
-<script type="module" src="app.js?v=32"></script>
+<link rel="icon" href="icons/icon.svg?v=33" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=33">
+<link rel="stylesheet" href="style.css?v=33">
+<script type="module" src="app.js?v=33"></script>
 </head>
 <body>
 <header class="top">
-  <h1><img src="icons/icon.svg?v=32" alt="" width="40" height="40">Kiraque</h1>
+  <h1><img src="icons/icon.svg?v=33" alt="" width="40" height="40">Kiraque</h1>
 </header>
 <main>
   <p class="muted" id="notice">Simulation : les abonnements de départ sont fictifs. Modifiez-les, résiliez-les ou ajoutez les vôtres pour voir le total changer. Glissez une ligne vers la gauche pour la supprimer.</p>
@@ -34,8 +34,12 @@
   <div id="content" hidden>
     <div id="views" role="group" aria-label="Partie affichée"></div>
     <section class="total" aria-label="Coût total">
-      <p class="big" id="monthly"></p>
-      <p id="yearly"></p>
+      <div id="periods" role="group" aria-label="Période affichée">
+        <button type="button" data-period="mois">Par mois</button>
+        <button type="button" data-period="an">Par an</button>
+      </div>
+      <p class="big" id="total"></p>
+      <p id="total-other"></p>
     </section>
     <section id="soon-section">
       <h2>Dans les 30 prochains jours</h2>

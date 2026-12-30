@@ -4,6 +4,7 @@ Application web qui simule le coût de vos abonnements par mois et par an.
 
 **Version actuelle : simulation.** L'app s'ouvre avec des abonnements fictifs, sans import de fichier.
 
+- Bouton Par mois / Par an : total, thèmes, lignes et demi-cercle changent de période
 - Ajout, modification, suppression et résiliation, avec total recalculé aussitôt
 - Glisser une ligne vers la gauche la supprime, avec possibilité d'annuler
 - Deux parties, Perso et Famille, avec un total chacune et le cumul
