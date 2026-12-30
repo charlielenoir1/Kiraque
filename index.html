@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="js/app.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script type="module" src="js/app.js?v=5"></script>
 </head>
 <body>
 <header class="top">
@@ -47,16 +47,17 @@
         <h2>Abonnements</h2>
         <label>Trier par
           <select id="sort">
+            <option value="theme">thème</option>
             <option value="cost">coût</option>
             <option value="date">échéance</option>
             <option value="name">nom</option>
           </select>
         </label>
       </div>
-      <ul id="list" class="subs"></ul>
+      <div id="list"></div>
     </section>
     <section id="categories-section">
-      <h2>Par catégorie</h2>
+      <h2>Coût par thème</h2>
       <ul id="categories"></ul>
     </section>
     <section id="cancelled-section">
@@ -83,7 +84,7 @@
       <label>Montant (€) <input name="amount" required inputmode="decimal" autocomplete="off"></label>
       <label>Fréquence <select name="frequency"></select></label>
     </div>
-    <label>Catégorie <select name="category"></select></label>
+    <label>Thème <select name="category"></select></label>
     <label>Dernier prélèvement <input name="lastDate" type="date"></label>
     <div class="actions" id="editor-extra">
       <button type="button" id="toggle-cancel"></button>

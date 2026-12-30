@@ -6,8 +6,9 @@ import { simulatedSubscriptions } from './example.js';
 
 // Clé distincte : les données fictives ne se mêleront pas aux vraies plus tard.
 // À augmenter à chaque mise en ligne, ici et dans les liens « ?v= » de index.html.
-const VERSION = 4;
+const VERSION = 5;
 const STORE = 'abonnements.simulation.v1';
+const SORT_STORE = 'abonnements.tri';
 const $ = (id) => document.getElementById(id);
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 const money = (n) => euro.format(n);
@@ -63,10 +64,10 @@ function sayWithUndo(text, undo) {
 
 /* ---------- Affichage ---------- */
 
-function row(s, max) {
+function row(s, max, showCategory = true) {
   const f = FREQUENCIES[s.frequency];
   const next = s.cancelledOn ? null : nextCharge(s, today());
-  const detail = s.cancelledOn ? `Résilié, ${longDate(s.cancelledOn)}` : [s.category, next && `prochain le ${showDate(next)}`].filter(Boolean).join(' · ');
+  const detail = s.cancelledOn ? `Résilié, ${longDate(s.cancelledOn)}` : [showCategory && s.category, next && `${showCategory ? 'prochain' : 'Prochain'} le ${showDate(next)}`].filter(Boolean).join(' · ');
   const share = el('span', { className: 'share' });
   share.style.width = s.cancelledOn ? '0' : `${(monthlyCost(s) / max) * 100}%`;
   const rise = !s.cancelledOn && s.previousAmount && s.previousAmount < s.amount;
@@ -168,17 +169,26 @@ function render() {
     el('time', { dateTime: date, textContent: showDate(date, { weekday: 'short', day: 'numeric', month: 'short' }) }),
     el('strong', { textContent: s.name }), el('span', { textContent: money(s.amount) }))));
 
+  const perCategory = CATEGORIES.map((c) => [c, active.filter((s) => s.category === c)])
+    .filter(([, items]) => items.length)
+    .map(([c, items]) => [c, items.reduce((n, s) => n + monthlyCost(s), 0), items])
+    .sort((a, b) => (a[0] === 'Autre') - (b[0] === 'Autre') || b[1] - a[1]);
+
   const by = {
     cost: (a, b) => monthlyCost(b) - monthlyCost(a),
     date: (a, b) => (nextCharge(a, now) ?? '9').localeCompare(nextCharge(b, now) ?? '9'),
     name: (a, b) => a.name.localeCompare(b.name, 'fr'),
-  }[$('sort').value];
+  };
+  const sort = $('sort').value;
   const max = Math.max(...active.map(monthlyCost), 0.01);
-  $('list').replaceChildren(...[...active].sort(by).map((s) => row(s, max)));
+  const rows = (items, order, showCategory) => el('ul', { className: 'subs' }, ...[...items].sort(order).map((s) => row(s, max, showCategory)));
+  $('list').replaceChildren(...(sort === 'theme'
+    ? perCategory.map(([c, n, items]) => el('section', { className: 'theme' },
+      el('h3', {}, el('span', { textContent: c }), el('span', { className: 'muted', textContent: `${money(n)} / mois` })),
+      rows(items, by.cost, false)))
+    : [rows(active, by[sort], true)]));
   $('list').hidden = !active.length;
 
-  const perCategory = CATEGORIES.map((c) => [c, active.filter((s) => s.category === c).reduce((n, s) => n + monthlyCost(s), 0)])
-    .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   $('categories-section').hidden = perCategory.length < 2;
   $('categories').replaceChildren(...perCategory.map(([c, n]) => {
     const fill = el('span');
@@ -261,7 +271,10 @@ const actions = {
   },
 };
 document.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.do]()));
-$('sort').addEventListener('change', render);
+$('sort').addEventListener('change', () => {
+  try { localStorage.setItem(SORT_STORE, $('sort').value); } catch { /* préférence non retenue, sans gravité */ }
+  render();
+});
 $('backup-file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
@@ -276,6 +289,10 @@ $('backup-file').addEventListener('change', async (e) => {
   }
 });
 
+try {
+  const saved = localStorage.getItem(SORT_STORE);
+  if ([...$('sort').options].some((o) => o.value === saved)) $('sort').value = saved;
+} catch { /* tri par défaut */ }
 render();
 $('version').textContent = `Version ${VERSION}`;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
